@@ -1,0 +1,40 @@
+import librosa
+import numpy as np
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import classification_report, accuracy_score
+
+audio1, sr1 = librosa.load(librosa.ex('trumpet'), duration=3)
+audio2, sr2 = librosa.load(librosa.ex('choice'), duration=3)
+audio3, sr3 = librosa.load(librosa.ex('nutcracker'), duration=3)
+
+X = []
+y = []
+
+for clip, sr, label in [(audio1, sr1, 'happy'), (audio2, sr2, 'sad'), (audio3, sr3, 'angry')]:
+    mfcc = librosa.feature.mfcc(y=clip, sr=sr, n_mfcc=40)
+    mfcc_scaled = np.mean(mfcc.T, axis=0)
+    X.append(mfcc_scaled)
+    y.append(label)
+
+X = np.array(X * 5)
+y = np.array(y * 5)  # 15 sample
+
+from sklearn.model_selection import train_test_split
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.4, random_state=42)
+
+clf = RandomForestClassifier(n_estimators=10)
+clf.fit(X_train, y_train)
+y_pred = clf.predict(X_test)
+
+print("Accuracy:", accuracy_score(y_test, y_pred))
+print("Classification Report:\n", classification_report(y_test, y_pred))
+
+import matplotlib.pyplot as plt
+mfcc = librosa.feature.mfcc(y=audio1, sr=sr1, n_mfcc=40)
+import librosa.display
+plt.figure(figsize=(10, 4))
+librosa.display.specshow(mfcc, x_axis='time')
+plt.colorbar()
+plt.title("MFCC (Demo - 'happy')")
+plt.tight_layout()
+plt.show()
